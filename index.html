@@ -931,34 +931,99 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     return `<h3>${esc(titulo)}</h3><table class="res"><thead><tr><th>${esc(titulo)}</th><th>Total</th><th>Pendentes</th><th>Atrasadas</th><th>Atendidas</th></tr></thead><tbody>` +
       g.map((x) => `<tr><td>${esc(campo === 'mes' ? MESES[+x.k.slice(5, 7) - 1] + '/' + x.k.slice(0, 4) : x.k)}</td><td>${n(x.total)}</td><td>${n(x.pend)}</td><td>${n(x.atr)}</td><td>${n(x.atend)}</td></tr>`).join('') + '</tbody></table>';
   };
-  const grafico = (titulo, rows, campo, ordem) => {
-    const g = agrupa(rows, campo, ordem);
-    const max = Math.max(1, ...g.map((x) => x.total));
-    const rot = (k) => (campo === 'mes' ? MESES[+k.slice(5, 7) - 1] + '/' + k.slice(2, 4) : String(k));
+  function relKit() {
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const n = (v) => (v == null ? '' : Number(v).toLocaleString('pt-BR'));
+    const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const DISC = ['Terraplenagem', 'Fundações', 'Drenagem e OAC', 'OAEs', 'Pavimentação', 'Sinalização', 'Proteção ambiental', 'Revestimentos vegetais', 'Dispositivos de segurança', 'Iluminação', 'Outros', 'Não classificada'];
+    const CAMPOS = [['contratada', 'Empresa'], ['obra', 'Obra'], ['status', 'Status', ['Aberta', 'Respondida', 'Atendida']], ['grau', 'Gravidade', ['Gravíssima', 'Grave', 'Moderada', 'Leve', 'Não classificada']], ['disciplina', 'Disciplina', DISC], ['causa', 'Causa principal'], ['mes', 'Mês de emissão', 'sort']];
+    const rot = (campo, k) => (campo === 'mes' ? MESES[+String(k).slice(5, 7) - 1] + '/' + String(k).slice(2, 4) : String(k));
     const corta = (t, m) => (t.length > m ? t.slice(0, m - 1) + '…' : t);
     const COR = ['#C0392B', '#E0A100', '#2E8B3A'];
-    const segs = (x) => [x.atr, x.pend - x.atr, x.atend];
     const F = 'font-family="Calibri, Segoe UI, Arial, sans-serif"';
-    if (campo === 'mes') {
-      const W = 920, H = 190, top = 18, base = 165, cw = W / g.length, bw = Math.min(60, cw * 0.7), esc2 = (base - top) / max;
+    const filtra = (D, f, ex) => D.filter((r) => CAMPOS.every(([k]) => k === ex || !f[k] || r[k] === f[k]));
+    const agrupa = (rows, campo, ordem) => {
+      const m = new Map();
+      for (const r of rows) { const g = m.get(r[campo]) || { k: r[campo], total: 0, pend: 0, atend: 0, atr: 0 }; g.total++; if (r.status === 'Atendida') g.atend++; else { g.pend++; if (r.situacao === 'Atrasada') g.atr++; } m.set(r[campo], g); }
+      const arr = [...m.values()];
+      if (ordem === 'sort') return arr.sort((a, b) => String(a.k).localeCompare(String(b.k)));
+      return ordem ? arr.sort((a, b) => ordem.indexOf(a.k) - ordem.indexOf(b.k)) : arr.sort((a, b) => b.total - a.total);
+    };
+    const cab = (titulo, campo, sel) => `<div class="gh"><h3>${esc(titulo)}</h3>${sel ? `<button type="button" class="limpa" data-limpa="${campo}">Limpar filtro</button>` : ''}</div>`;
+    const grafico = (D, f, campo, titulo, ordem) => {
+      const g = agrupa(filtra(D, f, campo), campo, ordem);
+      const sel = f[campo];
+      const max = Math.max(1, ...g.map((x) => x.total));
+      const segs = (x) => [x.atr, x.pend - x.atr, x.atend];
+      const op = (x) => (sel && sel !== x.k ? ' opacity="0.3"' : '');
       let o = '';
+      if (!g.length) return `<div class="gr">${cab(titulo, campo, sel)}<p class="nota">Sem RNCs na seleção.</p></div>`;
+      if (campo === 'mes') {
+        const W = 920, H = 190, top = 18, base = 165, cw = W / g.length, bw = Math.min(60, cw * 0.7), e = (base - top) / max;
+        g.forEach((x, i) => {
+          const cx = i * cw + cw / 2; let y = base;
+          o += `<g class="bar" data-c="${campo}" data-v="${esc(x.k)}"${op(x)}><title>${esc(rot(campo, x.k))}: ${x.total} RNCs (clique para filtrar)</title><rect x="${(i * cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="transparent"/>`;
+          segs(x).forEach((v, j) => { if (!v) return; const h = v * e; y -= h; o += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${COR[j]}"/>`; });
+          o += `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#1F2933" ${F}>${n(x.total)}</text><text x="${cx.toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="11.5" fill="#5F6873" ${F}>${esc(rot(campo, x.k))}</text></g>`;
+        });
+        return `<div class="gr">${cab(titulo, campo, sel)}<svg viewBox="0 0 ${W} ${H + 4}" width="100%" role="img" aria-label="${esc(titulo)}" style="display:block;max-width:${W}px">${o}</svg></div>`;
+      }
+      const W = 460, L = 150, R = 36, rh = 22, bh = 15, H = g.length * rh + 4, e = (W - L - R) / max;
       g.forEach((x, i) => {
-        const cx = i * cw + cw / 2; let y = base;
-        segs(x).forEach((v, j) => { if (!v) return; const h = v * esc2; y -= h; o += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${COR[j]}"/>`; });
-        o += `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#1F2933" ${F}>${n(x.total)}</text><text x="${cx.toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="11.5" fill="#5F6873" ${F}>${esc(rot(x.k))}</text>`;
+        const y = i * rh + 4; let xx = L;
+        o += `<g class="bar" data-c="${campo}" data-v="${esc(x.k)}"${op(x)}><title>${esc(rot(campo, x.k))}: ${x.total} RNCs (clique para filtrar)</title><rect x="0" y="${y - 3}" width="${W}" height="${rh}" fill="transparent"/><text x="0" y="${y + 12}" font-size="12" fill="#1F2933"${sel === x.k ? ' font-weight="700"' : ''} ${F}>${esc(corta(rot(campo, x.k), 24))}</text>`;
+        segs(x).forEach((v, j) => { if (!v) return; const w = Math.max(1.5, v * e); o += `<rect x="${xx.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${COR[j]}"/>`; xx += w; });
+        o += `<text x="${(xx + 5).toFixed(1)}" y="${y + 12}" font-size="12" font-weight="700" fill="#1F2933" ${F}>${n(x.total)}</text></g>`;
       });
-      return `<div class="gr"><h3>${esc(titulo)}</h3><svg viewBox="0 0 ${W} ${H + 4}" width="100%" role="img" aria-label="${esc(titulo)}" style="display:block;max-width:${W}px">${o}</svg></div>`;
+      return `<div class="gr">${cab(titulo, campo, sel)}<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(titulo)}" style="display:block;max-width:${W}px">${o}</svg></div>`;
+    };
+    const tabela = (rows, campo, titulo, ordem) => {
+      const g = agrupa(rows, campo, ordem);
+      return `<h3>${esc(titulo)}</h3><table class="res"><thead><tr><th>${esc(titulo)}</th><th>Total</th><th>Pendentes</th><th>Atrasadas</th><th>Atendidas</th></tr></thead><tbody>` +
+        g.map((x) => `<tr><td>${esc(campo === 'mes' ? MESES[+String(x.k).slice(5, 7) - 1] + '/' + String(x.k).slice(0, 4) : x.k)}</td><td>${n(x.total)}</td><td>${n(x.pend)}</td><td>${n(x.atr)}</td><td>${n(x.atend)}</td></tr>`).join('') + '</tbody></table>';
+    };
+    const C = Object.fromEntries(CAMPOS.map((c) => [c[0], c]));
+    const gr = (D, f, k) => grafico(D, f, k, C[k][1], C[k][2]);
+    const tb = (rows, k) => tabela(rows, k, C[k][1], C[k][2]);
+    function render(D, f) {
+      const rows = filtra(D, f, null);
+      const pend = rows.filter((r) => r.status !== 'Atendida');
+      const atr = pend.filter((r) => r.situacao === 'Atrasada').length;
+      const graves = pend.filter((r) => r.grau === 'Grave' || r.grau === 'Gravíssima').length;
+      const idade = pend.length ? Math.round(pend.reduce((s, r) => s + (r.dias_aberta || 0), 0) / pend.length) : 0;
+      const v90 = pend.filter((r) => r.dias_aberta > 90).length;
+      const valor = rows.reduce((s, r) => s + (r.valor || 0), 0);
+      const ativos = CAMPOS.filter(([k]) => f[k]);
+      return {
+        chips: ativos.length ? 'Filtros: ' + ativos.map(([k, t]) => `<button type="button" class="chip" data-limpa="${k}" title="Remover este filtro">${esc(t)}: ${esc(rot(k, f[k]))} ×</button>`).join(' ') + ' <button type="button" class="limpa" data-limpa="*">Limpar todos</button>' : 'Clique numa barra de qualquer gráfico para filtrar o relatório. Clique de novo para desfazer.',
+        kpis: `<div class="kpi"><span>RNCs</span><b>${n(rows.length)}</b></div><div class="kpi al"><span>Pendentes</span><b>${n(pend.length)}</b></div><div class="kpi al"><span>Com prazo vencido</span><b>${n(atr)}</b></div><div class="kpi"><span>Atendidas</span><b>${n(rows.length - pend.length)}</b></div><div class="kpi al"><span>Idade média das pendentes</span><b>${n(idade)} dias</b></div><div class="kpi"><span>Valor dos serviços com RNC</span><b>R$ ${(valor / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi</b></div>`,
+        rtxt: `${n(pend.length)} das ${n(rows.length)} RNCs estão pendentes e ${n(atr)} já passaram do prazo de resposta. ${n(graves)} pendentes são graves ou gravíssimas e ${n(v90)} estão abertas há mais de 90 dias.`,
+        graf: `<div class="grid2"><div>${gr(D, f, 'contratada')}${gr(D, f, 'obra')}${gr(D, f, 'status')}${gr(D, f, 'grau')}</div><div>${gr(D, f, 'disciplina')}${gr(D, f, 'causa')}</div></div>${gr(D, f, 'mes')}`,
+        tabs: `<div><div>${tb(rows, 'contratada')}${tb(rows, 'obra')}${tb(rows, 'disciplina')}${tb(rows, 'status')}</div><div>${tb(rows, 'grau')}${tb(rows, 'causa')}${tb(rows, 'mes')}</div></div>`.replace('<div><div>', '<div class="grid2"><div>'),
+        vis: new Set(rows.map((r) => r.i)),
+        total: rows.length,
+      };
     }
-    const W = 460, L = 150, R = 36, rh = 22, bh = 15, H = g.length * rh + 4, esc2 = (W - L - R) / max;
-    let o = '';
-    g.forEach((x, i) => {
-      const y = i * rh + 4; let xx = L;
-      o += `<text x="0" y="${y + 12}" font-size="12" fill="#1F2933" ${F}><title>${esc(rot(x.k))}</title>${esc(corta(rot(x.k), 24))}</text>`;
-      segs(x).forEach((v, j) => { if (!v) return; const w = Math.max(1.5, v * esc2); o += `<rect x="${xx.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${COR[j]}"/>`; xx += w; });
-      o += `<text x="${(xx + 5).toFixed(1)}" y="${y + 12}" font-size="12" font-weight="700" fill="#1F2933" ${F}>${n(x.total)}</text>`;
+    return { render, CAMPOS };
+  }
+  function relInterativo(KIT, D) {
+    const K = KIT();
+    const f = {};
+    const $ = (id) => document.getElementById(id);
+    function draw() {
+      const o = K.render(D, f);
+      ['chips', 'kpis', 'rtxt', 'graf', 'tabs'].forEach((k) => { if ($(k)) $(k).innerHTML = o[k]; });
+      document.querySelectorAll('[data-i]').forEach((el) => { el.style.display = o.vis.has(+el.dataset.i) ? '' : 'none'; });
+      if ($('nvis')) $('nvis').textContent = o.total.toLocaleString('pt-BR');
+    }
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-limpa]');
+      if (b) { const k = b.dataset.limpa; if (k === '*') Object.keys(f).forEach((x) => delete f[x]); else delete f[k]; draw(); return; }
+      const g = e.target.closest('g.bar');
+      if (g) { const k = g.dataset.c, v = g.dataset.v; if (f[k] === v) delete f[k]; else f[k] = v; draw(); }
     });
-    return `<div class="gr"><h3>${esc(titulo)}</h3><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(titulo)}" style="display:block;max-width:${W}px">${o}</svg></div>`;
-  };
+    draw();
+  }
   const linhas = (txt) => esc(txt).split('\n').map((l) => { const k = l.indexOf(': '); return '<p>' + (k > 0 && k < 30 ? '<b>' + l.slice(0, k + 1) + '</b> ' + l.slice(k + 2) : l) + '</p>'; }).join('');
 
   function montarHTML(rows) {
@@ -969,9 +1034,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     const v90 = pend.filter((r) => r.dias_aberta > 90).length;
     const logo = (document.querySelector('.vb-logo') || {}).src || '';
     const ord = ordenar(rows);
-    const indice = ord.map((r) => `<tr><td>${esc(window.rncCurto(r.id))}</td><td>${esc(r.contratada)}</td><td>${esc(r.obra)}</td><td>${esc(r.local)} ${esc(r.km)}</td><td>${fmtD(r.emissao)}</td><td>${esc(r.grau)}</td><td>${esc(r.status)}</td><td class="num">${r.dias_atraso == null ? '' : n(r.dias_atraso)}</td><td class="num">${r.valor == null ? '' : r.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${esc(r.causa)}</td></tr>`).join('');
-    const fichas = ord.map((r) => `
-      <article class="ficha">
+    const D = ord.map((r, i) => ({ i, contratada: r.contratada, obra: r.obra, status: r.status, grau: r.grau, disciplina: r.disciplina, causa: r.causa, mes: r.mes, situacao: r.situacao, valor: r.valor, dias_aberta: r.dias_aberta }));
+    const R0 = relKit().render(D, {});
+    const indice = ord.map((r, i) => `<tr data-i="${i}"><td>${esc(window.rncCurto(r.id))}</td><td>${esc(r.contratada)}</td><td>${esc(r.obra)}</td><td>${esc(r.local)} ${esc(r.km)}</td><td>${fmtD(r.emissao)}</td><td>${esc(r.grau)}</td><td>${esc(r.status)}</td><td class="num">${r.dias_atraso == null ? '' : n(r.dias_atraso)}</td><td class="num">${r.valor == null ? '' : r.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${esc(r.causa)}</td></tr>`).join('');
+    const fichas = ord.map((r, i) => `
+      <article class="ficha" data-i="${i}">
         <header><h4>${esc(r.id)}</h4><span class="pill ${r.status === 'Atendida' ? 'ok' : 'bad'}">${esc(r.status)}${r.situacao === 'Atrasada' ? ' · atrasada' : ''}</span><span class="pill grau">${esc(r.grau)}</span></header>
         <dl>
           <div><dt>Empresa</dt><dd>${esc(r.contratada)}</dd></div>
@@ -1028,6 +1095,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   .cv { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .cl { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
   .ht i, .ct i, .leg i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .filtros { background: #fff; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip { font: inherit; font-weight: 700; color: var(--navy); background: #EEF3FA; border: 1px solid var(--navy); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  .gh { display: flex; align-items: center; gap: 8px; }
+  .gh h3 { margin-right: auto; }
+  .limpa { font: inherit; font-size: 11.5px; color: var(--red); background: #fff; border: 1px solid var(--red); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
+  g.bar { cursor: pointer; }
+  g.bar:hover rect[fill="transparent"] { fill: rgba(11,59,130,.06); }
+  @media print { .limpa, .chip { border: none; } .filtros { border: 1px solid var(--line); } .limpa { display: none; } }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th { text-align: left; color: var(--navy); border-bottom: 1.5px solid var(--navy); padding: 5px 6px; }
@@ -1055,29 +1130,16 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   @media print { body { background: #fff; font-size: 10px; line-height: 1.35; } .pg { padding: 0; max-width: none; } .bloco, .ficha, .kpi, .capa { border: 1px solid var(--line); } .ficha { padding: 8px 10px; margin-bottom: 8px; } .ficha h4 { font-size: 12.5px; } dl { gap: 3px 10px; margin-bottom: 4px; } dt { font-size: 8.5px; } h5 { margin: 5px 0 2px; font-size: 9.5px; } .pat, .acao { padding: 3px 8px; } .pat p, .acao p { margin: 0 0 2px; } table { font-size: 9.5px; } td, th { padding: 3px 5px; } .ficha { break-inside: auto; page-break-inside: auto; } .ficha header, dl { break-inside: avoid; break-after: avoid; } .pat, .acao { break-inside: avoid; } @page { size: A4; margin: 10mm; } }
 </style></head><body><div class="pg">
   <div class="capa"><h1>Relatório de RNCs das contratadas</h1>${logo ? `<img src="${esc(logo)}" alt="Via Brasil BR-163">` : ''}</div>
-  <p class="meta">BR-163 / BR-230 · Fonte: planilha Controle de RNCs · Data-base <b>${esc(fmtD(BASE))}</b> · Gerado em <b>${hoje()}</b><br>Filtros aplicados: <b>${esc(filtrosTexto())}</b> · RNCs no relatório: <b>${n(rows.length)}</b></p>
-  <div class="kpis">
-    <div class="kpi"><span>RNCs</span><b>${n(rows.length)}</b></div>
-    <div class="kpi al"><span>Pendentes</span><b>${n(pend.length)}</b></div>
-    <div class="kpi al"><span>Com prazo vencido</span><b>${n(atr)}</b></div>
-    <div class="kpi"><span>Atendidas</span><b>${n(rows.length - pend.length)}</b></div>
-    <div class="kpi al"><span>Idade média das pendentes</span><b>${n(idade)} dias</b></div>
-    <div class="kpi"><span>Valor dos serviços com RNC</span><b>R$ ${(rows.reduce((s, r) => s + (r.valor || 0), 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi</b></div>
-  </div>
+  <p class="meta">BR-163 / BR-230 · Fonte: planilha Controle de RNCs · Data-base <b>${esc(fmtD(BASE))}</b> · Gerado em <b>${hoje()}</b><br>Filtros aplicados: <b>${esc(filtrosTexto())}</b> · RNCs no relatório: <b>${n(rows.length)}</b> · Exibidas: <b id="nvis">${n(rows.length)}</b></p>
+  <div class="filtros" id="chips">${R0.chips}</div>
+  <div class="kpis" id="kpis">${R0.kpis}</div>
   <div class="bloco"><h2>Resumo</h2>
-    <p>${n(pend.length)} das ${n(rows.length)} RNCs estão pendentes e ${n(atr)} já passaram do prazo de resposta. ${n(graves)} pendentes são graves ou gravíssimas e ${n(v90)} estão abertas há mais de 90 dias.</p>
+    <p id="rtxt">${R0.rtxt}</p>
     <h2 style="margin-top:14px">Gráficos</h2>
     <svg viewBox="0 0 520 20" width="520" style="display:block;max-width:100%" role="img" aria-label="Legenda"><rect x="0" y="5" width="11" height="11" fill="#C0392B"/><text x="16" y="15" font-size="12" fill="#5F6873" font-family="Calibri, Segoe UI, Arial, sans-serif">Pendentes com prazo vencido</text><rect x="200" y="5" width="11" height="11" fill="#E0A100"/><text x="216" y="15" font-size="12" fill="#5F6873" font-family="Calibri, Segoe UI, Arial, sans-serif">Pendentes no prazo</text><rect x="340" y="5" width="11" height="11" fill="#2E8B3A"/><text x="356" y="15" font-size="12" fill="#5F6873" font-family="Calibri, Segoe UI, Arial, sans-serif">Atendidas</text></svg>
-    <div class="grid2">
-      <div>${grafico('Empresa', rows, 'contratada')}${grafico('Obra', rows, 'obra')}${grafico('Status', rows, 'status', ['Aberta', 'Respondida', 'Atendida'])}${grafico('Gravidade', rows, 'grau', ['Gravíssima', 'Grave', 'Moderada', 'Leve', 'Não classificada'])}</div>
-      <div>${grafico('Disciplina', rows, 'disciplina', ['Terraplenagem', 'Fundações', 'Drenagem e OAC', 'OAEs', 'Pavimentação', 'Sinalização', 'Proteção ambiental', 'Revestimentos vegetais', 'Dispositivos de segurança', 'Iluminação', 'Outros', 'Não classificada'])}${grafico('Causa principal', rows, 'causa')}</div>
-    </div>
-    ${grafico('Mês de emissão', rows, 'mes', [...new Set(rows.map((r) => r.mes))].sort())}
+    <div id="graf">${R0.graf}</div>
     <h2 style="margin-top:14px">Tabelas</h2>
-    <div class="grid2">
-      <div>${tabelaResumo('Empresa', rows, 'contratada')}${tabelaResumo('Obra', rows, 'obra')}${tabelaResumo('Disciplina', rows, 'disciplina', ['Terraplenagem', 'Fundações', 'Drenagem e OAC', 'OAEs', 'Pavimentação', 'Sinalização', 'Proteção ambiental', 'Revestimentos vegetais', 'Dispositivos de segurança', 'Iluminação', 'Outros', 'Não classificada'])}${tabelaResumo('Status', rows, 'status', ['Aberta', 'Respondida', 'Atendida'])}</div>
-      <div>${tabelaResumo('Gravidade', rows, 'grau', ['Gravíssima', 'Grave', 'Moderada', 'Leve', 'Não classificada'])}${tabelaResumo('Causa principal', rows, 'causa')}${tabelaResumo('Mês de emissão', rows, 'mes', [...new Set(rows.map((r) => r.mes))].sort())}</div>
-    </div>
+    <div id="tabs">${R0.tabs}</div>
   </div>
   <div class="bloco quebra"><h2>Lista das RNCs</h2>
     <table><thead><tr><th>RNC</th><th>Empresa</th><th>Obra</th><th>Local / km</th><th>Emissão</th><th>Grau</th><th>Status</th><th class="num">Atraso (dias)</th><th class="num">Valor (R$)</th><th>Causa</th></tr></thead><tbody>${indice}</tbody></table>
@@ -1086,7 +1148,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   <p class="nota">Ordenadas por empresa, por obra e pelo número da RNC em ordem crescente. Possíveis patologias e ações necessárias são orientações técnicas gerais por tipo de problema, a revisar pela engenharia.</p>
   ${fichas}
   <p class="nota">Via Brasil BR-163 · Relatório gerado a partir do painel Controle de RNCs.</p>
-</div></body></html>`;
+</div><script>(${relInterativo.toString()})(${relKit.toString()}, ${JSON.stringify(D).replace(/</g, '\\u003c')});${'<'}/script></body></html>`;
   }
 
   function montarXLSX(rows) {
