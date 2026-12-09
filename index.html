@@ -931,6 +931,16 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     return `<h3>${esc(titulo)}</h3><table class="res"><thead><tr><th>${esc(titulo)}</th><th>Total</th><th>Pendentes</th><th>Atrasadas</th><th>Atendidas</th></tr></thead><tbody>` +
       g.map((x) => `<tr><td>${esc(campo === 'mes' ? MESES[+x.k.slice(5, 7) - 1] + '/' + x.k.slice(0, 4) : x.k)}</td><td>${n(x.total)}</td><td>${n(x.pend)}</td><td>${n(x.atr)}</td><td>${n(x.atend)}</td></tr>`).join('') + '</tbody></table>';
   };
+  const grafico = (titulo, rows, campo, ordem) => {
+    const g = agrupa(rows, campo, ordem);
+    const max = Math.max(1, ...g.map((x) => x.total));
+    const rot = (k) => (campo === 'mes' ? MESES[+k.slice(5, 7) - 1] + '/' + k.slice(2, 4) : k);
+    const pct = (v) => (100 * v / max).toFixed(2) + '%';
+    if (campo === 'mes') {
+      return `<div class="gr"><h3>${esc(titulo)}</h3><div class="cols">` + g.map((x) => `<div class="col" title="${esc(rot(x.k))}: ${x.total} RNCs"><div class="cw"><span class="cv">${n(x.total)}</span><div class="ct" style="height:${pct(x.total)}"><i class="s-atr" style="flex:${x.atr}"></i><i class="s-pend" style="flex:${x.pend - x.atr}"></i><i class="s-ok" style="flex:${x.atend}"></i></div></div><span class="cl">${esc(rot(x.k))}</span></div>`).join('') + '</div></div>';
+    }
+    return `<div class="gr"><h3>${esc(titulo)}</h3>` + g.map((x) => `<div class="hb"><span class="hl" title="${esc(x.k)}">${esc(rot(x.k))}</span><div class="ht"><i class="s-atr" style="width:${pct(x.atr)}"></i><i class="s-pend" style="width:${pct(x.pend - x.atr)}"></i><i class="s-ok" style="width:${pct(x.atend)}"></i><b>${n(x.total)}</b></div></div>`).join('') + '</div>';
+  };
   const linhas = (txt) => esc(txt).split('\n').map((l) => { const k = l.indexOf(': '); return '<p>' + (k > 0 && k < 30 ? '<b>' + l.slice(0, k + 1) + '</b> ' + l.slice(k + 2) : l) + '</p>'; }).join('');
 
   function montarHTML(rows) {
@@ -983,6 +993,23 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   .bloco { background: #fff; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
   h2 { color: var(--navy); font-size: 18px; margin: 0 0 8px; }
   h3 { color: var(--navy); font-size: 14px; margin: 12px 0 6px; }
+  .leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin: 4px 0 2px; }
+  .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .gr { break-inside: avoid; page-break-inside: avoid; margin-bottom: 6px; }
+  .hb { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: center; margin: 3px 0; font-size: 12px; }
+  .hl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ht { display: flex; align-items: center; height: 16px; }
+  .ht i { display: block; height: 100%; }
+  .ht b { margin-left: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .s-atr { background: var(--red); } .s-pend { background: #E0A100; } .s-ok { background: var(--green); }
+  .cols { display: flex; align-items: flex-end; gap: 4px; height: 170px; padding-top: 4px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; min-width: 0; }
+  .cw { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; }
+  .ct { width: 70%; display: flex; flex-direction: column-reverse; max-height: calc(100% - 16px); }
+  .ct i { display: block; width: 100%; }
+  .cv { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cl { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .ht i, .ct i, .leg i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th { text-align: left; color: var(--navy); border-bottom: 1.5px solid var(--navy); padding: 5px 6px; }
@@ -1021,6 +1048,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   </div>
   <div class="bloco"><h2>Resumo</h2>
     <p>${n(pend.length)} das ${n(rows.length)} RNCs estão pendentes e ${n(atr)} já passaram do prazo de resposta. ${n(graves)} pendentes são graves ou gravíssimas e ${n(v90)} estão abertas há mais de 90 dias.</p>
+    <h2 style="margin-top:14px">Gráficos</h2>
+    <div class="leg"><span><i class="s-atr"></i>Pendentes com prazo vencido</span><span><i class="s-pend"></i>Pendentes no prazo</span><span><i class="s-ok"></i>Atendidas</span></div>
+    <div class="grid2">
+      <div>${grafico('Empresa', rows, 'contratada')}${grafico('Obra', rows, 'obra')}${grafico('Status', rows, 'status', ['Aberta', 'Respondida', 'Atendida'])}${grafico('Gravidade', rows, 'grau', ['Gravíssima', 'Grave', 'Moderada', 'Leve', 'Não classificada'])}</div>
+      <div>${grafico('Disciplina', rows, 'disciplina', ['Terraplenagem', 'Fundações', 'Drenagem e OAC', 'OAEs', 'Pavimentação', 'Sinalização', 'Proteção ambiental', 'Revestimentos vegetais', 'Dispositivos de segurança', 'Iluminação', 'Outros', 'Não classificada'])}${grafico('Causa principal', rows, 'causa')}</div>
+    </div>
+    ${grafico('Mês de emissão', rows, 'mes', [...new Set(rows.map((r) => r.mes))].sort())}
+    <h2 style="margin-top:14px">Tabelas</h2>
     <div class="grid2">
       <div>${tabelaResumo('Empresa', rows, 'contratada')}${tabelaResumo('Obra', rows, 'obra')}${tabelaResumo('Disciplina', rows, 'disciplina', ['Terraplenagem', 'Fundações', 'Drenagem e OAC', 'OAEs', 'Pavimentação', 'Sinalização', 'Proteção ambiental', 'Revestimentos vegetais', 'Dispositivos de segurança', 'Iluminação', 'Outros', 'Não classificada'])}${tabelaResumo('Status', rows, 'status', ['Aberta', 'Respondida', 'Atendida'])}</div>
       <div>${tabelaResumo('Gravidade', rows, 'grau', ['Gravíssima', 'Grave', 'Moderada', 'Leve', 'Não classificada'])}${tabelaResumo('Causa principal', rows, 'causa')}${tabelaResumo('Mês de emissão', rows, 'mes', [...new Set(rows.map((r) => r.mes))].sort())}</div>
