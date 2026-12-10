@@ -899,6 +899,8 @@ window.dash = (() => {
   // horizontal stacked bars (HTML)
   function hbars(el, rows, key, segs, tipLabel, opts = {}) {
     el.replaceChildren();
+    // Com filtro ativo neste gráfico, mostra só a barra escolhida.
+    if (opts.selected) rows = rows.filter((r) => r[key] === opts.selected);
     const max = d3.max(rows, (r) => d3.sum(segs, (s) => r[s.field])) || 1;
     const wrap = document.createElement('div'); wrap.className = 'rn-bars'; el.appendChild(wrap);
     const tip = makeTip(el);
