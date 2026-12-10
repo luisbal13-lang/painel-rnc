@@ -128,6 +128,11 @@ window.dash = (() => {
   .rn-table td.col-valor.is-na { font-weight: 400; color: var(--color-fg-muted); font-size: 12px; }
   .rn-table td.col-memo { min-width: 320px; max-width: 420px; white-space: pre-line; font-size: 12px; color: var(--color-fg-muted); }
   .rn-kpi-money { font-size: 26px !important; }
+  .rn-kpi[data-card] { cursor: pointer; transition: opacity .15s, box-shadow .15s; }
+  .rn-kpi[data-card]:hover { box-shadow: 0 0 0 2px rgba(11,59,130,.25); }
+  .rn-kpi[data-card]:focus-visible { outline: 2px solid var(--vb-navy); outline-offset: 2px; }
+  .rn-kpi.is-sel { box-shadow: 0 0 0 2px var(--vb-navy) !important; }
+  .rn-kpis.has-sel .rn-kpi:not(.is-sel) { opacity: .55; }
   .rn-grp-in { position: sticky; left: 10px; color: var(--vb-navy); font-size: 12.5px; white-space: nowrap; }
   .rn-grp-in b { font-weight: 700; }
   .rn-mini { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--color-fg-muted); margin: 6px 0 0; }
@@ -282,7 +287,7 @@ window.dash = (() => {
   </section>
 
   <section class="rn-kpis" id="indicadores" aria-label="Indicadores">
-    <div class="rn-kpi" id="kpi-total">
+    <div class="rn-kpi" id="kpi-total" data-card="" role="button" tabindex="0" title="Mostrar todas as RNCs (tira o filtro do indicador)">
       <span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span>
       <div>
       <span class="rn-kpi-label">RNCs emitidas</span>
@@ -290,7 +295,7 @@ window.dash = (() => {
       <span class="rn-kpi-note">frentes de obra: <span data-draw="k_frentes" data-source="kpi" data-field="frentes" data-row="0">—</span></span>
       </div>
     </div>
-    <div class="rn-kpi is-alert" id="kpi-pendentes">
+    <div class="rn-kpi is-alert" id="kpi-pendentes" data-card="Pendentes" role="button" tabindex="0" title="Filtrar: Pendentes">
       <span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg></span>
       <div>
       <span class="rn-kpi-label">Pendentes (abertas ou respondidas)</span>
@@ -298,7 +303,7 @@ window.dash = (() => {
       <span class="rn-kpi-note"><span data-draw="k_pct_pend" data-source="kpi" data-field="pct_pendentes" data-row="0">—</span> do total</span>
       </div>
     </div>
-    <div class="rn-kpi" id="kpi-atendidas">
+    <div class="rn-kpi" id="kpi-atendidas" data-card="Atendidas" role="button" tabindex="0" title="Filtrar: Atendidas">
       <span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <div>
       <span class="rn-kpi-label">Atendidas</span>
@@ -306,7 +311,7 @@ window.dash = (() => {
       <span class="rn-kpi-note">taxa de atendimento <span data-draw="k_taxa" data-source="kpi" data-field="pct_atendidas" data-row="0">—</span></span>
       </div>
     </div>
-    <div class="rn-kpi is-alert" id="kpi-idade">
+    <div class="rn-kpi is-alert" id="kpi-idade" data-card="Pendentes há mais de 90 dias" role="button" tabindex="0" title="Filtrar: Pendentes há mais de 90 dias">
       <span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
       <div>
       <span class="rn-kpi-label">Idade média das pendentes</span>
@@ -314,7 +319,7 @@ window.dash = (() => {
       <span class="rn-kpi-note"><span data-draw="k_90" data-source="kpi" data-field="acima_90" data-row="0">—</span> pendentes há mais de 90 dias</span>
       </div>
     </div>
-    <div class="rn-kpi is-alert" id="kpi-graves">
+    <div class="rn-kpi is-alert" id="kpi-graves" data-card="Graves ou gravíssimas pendentes" role="button" tabindex="0" title="Filtrar: Graves ou gravíssimas pendentes">
       <span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></span>
       <div>
       <span class="rn-kpi-label">Graves ou gravíssimas pendentes</span>
@@ -322,12 +327,12 @@ window.dash = (() => {
       <span class="rn-kpi-note"><span data-draw="k_gravissimas" data-source="kpi" data-field="gravissimas_pend" data-row="0">—</span> gravíssimas</span>
       </div>
     </div>
-    <div class="rn-kpi" id="kpi-valor">
+    <div class="rn-kpi" id="kpi-valor" data-card="Com valor calculado" role="button" tabindex="0" title="Filtrar: Com valor calculado">
       <span class="vb-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg></span>
       <div>
       <span class="rn-kpi-label">Valor dos serviços com RNC</span>
       <span class="rn-kpi-value rn-kpi-money" data-draw="k_valor" data-source="kpi" data-field="valor_total" data-row="0">—</span>
-      <span class="rn-kpi-note"><span data-draw="k_nvalor" data-source="kpi" data-field="n_valor" data-row="0">—</span> RNCs com valor calculado (MAKMO Acesso, MAKMO Pavimentação e AGRIMAT)</span>
+      <span class="rn-kpi-note"><span data-draw="k_nvalor" data-source="kpi" data-field="n_valor" data-row="0">—</span> RNCs pendentes com valor calculado (atendidas não entram)</span>
       </div>
     </div>
   </section>
@@ -448,17 +453,40 @@ window.dash = (() => {
     description: 'Lê as linhas e as notas do JSON consolidado.',
     fn: ({ answer }) => {
       const faixa = (d) => d == null ? '' : d <= 30 ? 'até 30 dias' : d <= 60 ? '31 a 60' : d <= 90 ? '61 a 90' : d <= 120 ? '91 a 120' : d <= 150 ? '121 a 150' : 'mais de 150';
-      const rows = answer.rows.map((r) => ({ ...r, contratada: String(r.contratada || '').toUpperCase(), faixa: r.status === 'Atendida' ? '' : faixa(r.dias_aberta) }));
+      const rs = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const rows = answer.rows.map((r) => {
+        const o = { ...r, contratada: String(r.contratada || '').toUpperCase(), faixa: r.status === 'Atendida' ? '' : faixa(r.dias_aberta) };
+        // RNC atendida: o valor do serviço não entra no painel nem nos totais.
+        if (o.status === 'Atendida' && o.valor != null) {
+          o.valor_desconsiderado = o.valor; o.valor = null; o.valor_status = 'Desconsiderado';
+          o.valor_memo = 'RNC atendida: valor desconsiderado (calculado em ' + rs(o.valor_desconsiderado) + ').' + (o.valor_memo ? '\n' + o.valor_memo : '');
+        }
+        return o;
+      });
       return { data: rows, columns: Object.keys(rows[0] || {}), meta: answer.meta };
     },
   });
 
   // Filtros do painel: cada parâmetro e o campo da RNC que ele compara. Cada gráfico usa todos os filtros menos o seu.
   window.RNC_CAMPOS = { obra: 'obra', empresa: 'contratada', status: 'status', grau: 'grau', natureza: 'natureza', causa: 'causa', frente: 'frente', mes: 'mes', faixa: 'faixa', disciplina: 'disciplina' };
+  // Filtro dos quadrados de indicadores (parâmetro card): cada quadrado filtra as RNCs que ele conta.
+  window.RNC_CARDS = {
+    'Pendentes': (r) => r.status !== 'Atendida',
+    'Atendidas': (r) => r.status === 'Atendida',
+    'Pendentes há mais de 90 dias': (r) => r.status !== 'Atendida' && r.dias_aberta > 90,
+    'Graves ou gravíssimas pendentes': (r) => r.status !== 'Atendida' && (r.grau === 'Grave' || r.grau === 'Gravíssima'),
+    'Com valor calculado': (r) => r.valor != null,
+  };
   window.rncFiltra = (rnc, exceto) => {
     const p = dash.params();
-    return rnc.filter((r) => Object.entries(window.RNC_CAMPOS).every(([param, campo]) => param === exceto || !p[param] || r[campo] === p[param]));
+    const card = exceto !== 'card' && p.card && window.RNC_CARDS[p.card];
+    return rnc.filter((r) => (!card || card(r)) && Object.entries(window.RNC_CAMPOS).every(([param, campo]) => param === exceto || !p[param] || r[campo] === p[param]));
   };
+  dash.calc('rnc_sk', {
+    title: 'RNCs no filtro, sem o do quadrado de indicador', description: 'RNCs que atendem aos filtros, exceto o escolhido clicando num quadrado de indicador. Usado nos indicadores.',
+    inputs: ['rnc'],
+    fn: (rnc) => window.rncFiltra(rnc, 'card'),
+  });
   [['rnc_sm', 'mes', 'mês de emissão'], ['rnc_sa', 'faixa', 'tempo em aberto'], ['rnc_sn', 'natureza', 'categoria'], ['rnc_sg', 'grau', 'gravidade'], ['rnc_sc', 'causa', 'causa principal'], ['rnc_ss', 'status', 'status'], ['rnc_se', 'empresa', 'empresa'], ['rnc_so', 'obra', 'obra'], ['rnc_sd', 'disciplina', 'disciplina']].forEach(([id, ex, nome]) => {
     dash.calc(id, {
       title: 'RNCs no filtro, sem o de ' + nome, description: 'RNCs que atendem aos filtros, exceto o de ' + nome + '. Usado no gráfico que serve de filtro de ' + nome + '.',
@@ -502,7 +530,7 @@ window.dash = (() => {
 
   dash.calc('kpi', {
     title: 'Indicadores gerais', description: 'Totais de RNCs, pendentes, atendidas e idade das pendentes.',
-    inputs: ['rnc_f'],
+    inputs: ['rnc_sk'],
     fn: (rnc) => {
       const pend = rnc.filter((r) => r.status !== 'Atendida');
       const total = rnc.length, atendidas = total - pend.length;
@@ -788,12 +816,19 @@ window.dash = (() => {
   });
 
   // Filtros ativos (escolhidos clicando nos gráficos), mostrados como etiquetas removíveis no topo.
-  const NOMES_FILTRO = { disciplina: 'Disciplina', frente: 'Frente', mes: 'Mês', faixa: 'Tempo em aberto', natureza: 'Categoria', grau: 'Gravidade', causa: 'Causa', status: 'Status', empresa: 'Empresa', obra: 'Obra' };
+  const escolheCard = (el) => { const v = el.dataset.card, atual = dash.params().card; dash.setParams({ card: !v || atual === v ? null : v }); };
+  document.querySelectorAll('.rn-kpi[data-card]').forEach((el) => {
+    el.addEventListener('click', () => escolheCard(el));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolheCard(el); } });
+  });
+  const NOMES_FILTRO = { card: 'Indicador', disciplina: 'Disciplina', frente: 'Frente', mes: 'Mês', faixa: 'Tempo em aberto', natureza: 'Categoria', grau: 'Gravidade', causa: 'Causa', status: 'Status', empresa: 'Empresa', obra: 'Obra' };
   document.querySelectorAll('[data-limpa]').forEach((b) => b.addEventListener('click', () => {
     dash.setParams(Object.fromEntries(b.dataset.limpa.split(' ').map((k) => [k, null])));
   }));
   dash.draw('f_chips', (box) => {
     const p = dash.params();
+    document.querySelectorAll('.rn-kpi[data-card]').forEach((el) => { const sel = !!p.card && el.dataset.card === p.card; el.classList.toggle('is-sel', sel); el.setAttribute('aria-pressed', sel ? 'true' : 'false'); });
+    document.querySelectorAll('.rn-kpis').forEach((el) => el.classList.toggle('has-sel', !!p.card));
     document.querySelectorAll('[data-limpa]').forEach((b) => {
       const ativo = b.dataset.limpa.split(' ').some((k) => p[k]);
       b.disabled = !ativo;
@@ -801,7 +836,7 @@ window.dash = (() => {
     });
     const ativos = Object.keys(NOMES_FILTRO).filter((k) => p[k]);
     box.replaceChildren();
-    if (!ativos.length) { const s = document.createElement('span'); s.className = 'rn-chips-none'; s.textContent = 'nenhum. Clique numa barra ou coluna de qualquer gráfico para filtrar.'; box.appendChild(s); return; }
+    if (!ativos.length) { const s = document.createElement('span'); s.className = 'rn-chips-none'; s.textContent = 'nenhum. Clique num quadrado de indicador ou numa barra de qualquer gráfico para filtrar.'; box.appendChild(s); return; }
     for (const k of ativos) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'rn-chip';
       const v = k === 'mes' ? fmtMes(p[k]) : k === 'faixa' && p[k] !== 'até 30 dias' && p[k] !== 'mais de 150' ? p[k] + ' dias' : p[k];
@@ -855,7 +890,7 @@ window.dash = (() => {
       td(r.disciplina || '', 'col-disc');
       const g = td(''); const pill = document.createElement('span'); pill.className = 'rn-pill g-' + slug(r.grau); pill.textContent = r.grau; g.appendChild(pill);
       const dd = td(r.dias_atraso == null ? '' : fmtN(r.dias_atraso), 'num'); dd.classList.add('rn-days');
-      const vv = td(r.valor == null ? (r.valor_status === 'Não calculado' ? 'não calculado' : '—') : r.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 'num col-valor'); if (r.valor == null) vv.classList.add('is-na');
+      const vv = td(r.valor == null ? (r.valor_status === 'Não calculado' ? 'não calculado' : r.valor_status === 'Desconsiderado' ? 'atendida' : '—') : r.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), 'num col-valor'); if (r.valor == null) vv.classList.add('is-na');
       td(r.causa, 'col-causa');
       td(fmtData(r.emissao));
       td(r.status);
@@ -1324,7 +1359,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   const fmtD = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');
   const n = (v) => (v == null ? '' : Number(v).toLocaleString('pt-BR'));
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const NOMES = { disciplina: 'Disciplina', frente: 'Frente', mes: 'Mês', faixa: 'Tempo em aberto', natureza: 'Categoria', grau: 'Gravidade', causa: 'Causa', status: 'Status', empresa: 'Empresa', obra: 'Obra' };
+  const NOMES = { card: 'Indicador', disciplina: 'Disciplina', frente: 'Frente', mes: 'Mês', faixa: 'Tempo em aberto', natureza: 'Categoria', grau: 'Gravidade', causa: 'Causa', status: 'Status', empresa: 'Empresa', obra: 'Obra' };
   const raw = dash._raw ? dash._raw('rnc') : null;
   const BASE = ((raw && raw.meta || []).find((m) => m.label === 'Data-base') || {}).value || '';
   const hoje = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
@@ -1355,7 +1390,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     const corta = (t, m) => (t.length > m ? t.slice(0, m - 1) + '…' : t);
     const COR = ['#C0392B', '#E0A100', '#2E8B3A'];
     const F = 'font-family="Calibri, Segoe UI, Arial, sans-serif"';
-    const filtra = (D, f, ex) => D.filter((r) => CAMPOS.every(([k]) => k === ex || !f[k] || r[k] === f[k]));
+    const CARDS = {
+      'Pendentes': (r) => r.status !== 'Atendida',
+      'Com prazo vencido': (r) => r.status !== 'Atendida' && r.situacao === 'Atrasada',
+      'Atendidas': (r) => r.status === 'Atendida',
+      'Pendentes há mais de 90 dias': (r) => r.status !== 'Atendida' && r.dias_aberta > 90,
+      'Com valor calculado': (r) => r.valor != null,
+    };
+    const filtra = (D, f, ex) => D.filter((r) => (ex === 'card' || !f.card || !CARDS[f.card] || CARDS[f.card](r)) && CAMPOS.every(([k]) => k === ex || !f[k] || r[k] === f[k]));
     const agrupa = (rows, campo, ordem) => {
       const m = new Map();
       for (const r of rows) { const g = m.get(r[campo]) || { k: r[campo], total: 0, pend: 0, atend: 0, atr: 0 }; g.total++; if (r.status === 'Atendida') g.atend++; else { g.pend++; if (r.situacao === 'Atrasada') g.atr++; } m.set(r[campo], g); }
@@ -1401,16 +1443,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     const tb = (rows, k) => tabela(rows, k, C[k][1], C[k][2]);
     function render(D, f) {
       const rows = filtra(D, f, null);
+      const base = filtra(D, f, 'card');
+      const bp = base.filter((r) => r.status !== 'Atendida');
+      const card = (nome, rot, val, cls, nota) => `<div class="kpi${cls ? ' ' + cls : ''}${f.card && f.card === nome ? ' sel' : ''}" data-card="${esc(nome)}" role="button" tabindex="0" title="${nome ? 'Filtrar: ' + esc(nome) : 'Mostrar todas (tira o filtro do indicador)'}"><span>${rot}</span><b>${val}</b>${nota ? `<i>${nota}</i>` : ''}</div>`;
       const pend = rows.filter((r) => r.status !== 'Atendida');
       const atr = pend.filter((r) => r.situacao === 'Atrasada').length;
       const graves = pend.filter((r) => r.grau === 'Grave' || r.grau === 'Gravíssima').length;
       const idade = pend.length ? Math.round(pend.reduce((s, r) => s + (r.dias_aberta || 0), 0) / pend.length) : 0;
       const v90 = pend.filter((r) => r.dias_aberta > 90).length;
       const valor = rows.reduce((s, r) => s + (r.valor || 0), 0);
-      const ativos = CAMPOS.filter(([k]) => f[k]);
+      const ativos = (f.card ? [['card', 'Indicador']] : []).concat(CAMPOS.filter(([k]) => f[k]));
       return {
-        chips: ativos.length ? 'Filtros: ' + ativos.map(([k, t]) => `<button type="button" class="chip" data-limpa="${k}" title="Remover este filtro">${esc(t)}: ${esc(rot(k, f[k]))} ×</button>`).join(' ') + ' <button type="button" class="limpa" data-limpa="*">Limpar todos</button>' : 'Clique numa barra de qualquer gráfico para filtrar o relatório. Clique de novo para desfazer.',
-        kpis: `<div class="kpi"><span>RNCs</span><b>${n(rows.length)}</b></div><div class="kpi al"><span>Pendentes</span><b>${n(pend.length)}</b></div><div class="kpi al"><span>Com prazo vencido</span><b>${n(atr)}</b></div><div class="kpi"><span>Atendidas</span><b>${n(rows.length - pend.length)}</b></div><div class="kpi al"><span>Idade média das pendentes</span><b>${n(idade)} dias</b></div><div class="kpi"><span>Valor dos serviços com RNC</span><b>R$ ${(valor / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi</b></div>`,
+        chips: ativos.length ? 'Filtros: ' + ativos.map(([k, t]) => `<button type="button" class="chip" data-limpa="${k}" title="Remover este filtro">${esc(t)}: ${esc(k === 'card' ? f[k] : rot(k, f[k]))} ×</button>`).join(' ') + ' <button type="button" class="limpa" data-limpa="*">Limpar todos</button>' : 'Clique num quadrado de indicador ou numa barra de qualquer gráfico para filtrar o relatório. Clique de novo para desfazer.',
+        kpis: card('', 'RNCs', n(base.length)) + card('Pendentes', 'Pendentes', n(bp.length), 'al') + card('Com prazo vencido', 'Com prazo vencido', n(bp.filter((r) => r.situacao === 'Atrasada').length), 'al') + card('Atendidas', 'Atendidas', n(base.length - bp.length)) + card('Pendentes há mais de 90 dias', 'Idade média das pendentes', n(bp.length ? Math.round(bp.reduce((s, r) => s + (r.dias_aberta || 0), 0) / bp.length) : 0) + ' dias', 'al', n(bp.filter((r) => r.dias_aberta > 90).length) + ' há mais de 90 dias') + card('Com valor calculado', 'Valor dos serviços com RNC', 'R$ ' + (base.reduce((s, r) => s + (r.valor || 0), 0) / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi', '', 'atendidas não entram'),
         rtxt: `${n(pend.length)} das ${n(rows.length)} RNCs estão pendentes e ${n(atr)} já passaram do prazo de resposta. ${n(graves)} pendentes são graves ou gravíssimas e ${n(v90)} estão abertas há mais de 90 dias.`,
         graf: `<div class="grid2"><div>${gr(D, f, 'contratada')}${gr(D, f, 'obra')}${gr(D, f, 'status')}${gr(D, f, 'grau')}</div><div>${gr(D, f, 'disciplina')}${gr(D, f, 'causa')}</div></div>${gr(D, f, 'mes')}`,
         tabs: `<div><div>${tb(rows, 'contratada')}${tb(rows, 'obra')}${tb(rows, 'disciplina')}${tb(rows, 'status')}</div><div>${tb(rows, 'grau')}${tb(rows, 'causa')}${tb(rows, 'mes')}</div></div>`.replace('<div><div>', '<div class="grid2"><div>'),
@@ -1433,9 +1478,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-limpa]');
       if (b) { const k = b.dataset.limpa; if (k === '*') Object.keys(f).forEach((x) => delete f[x]); else delete f[k]; draw(); return; }
+      const c = e.target.closest('[data-card]');
+      if (c) { const v = c.dataset.card; if (!v || f.card === v) delete f.card; else f.card = v; draw(); return; }
       const g = e.target.closest('g.bar');
       if (g) { const k = g.dataset.c, v = g.dataset.v; if (f[k] === v) delete f[k]; else f[k] = v; draw(); }
     });
+    document.addEventListener('keydown', (e) => { const c = e.target.closest && e.target.closest('[data-card]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
     draw();
   }
   const linhas = (txt) => esc(txt).split('\n').map((l) => { const k = l.indexOf(': '); return '<p>' + (k > 0 && k < 30 ? '<b>' + l.slice(0, k + 1) + '</b> ' + l.slice(k + 2) : l) + '</p>'; }).join('');
@@ -1489,6 +1537,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   .kpi span { display: block; color: var(--muted); font-size: 11.5px; }
   .kpi b { font-family: Cambria, Georgia, serif; font-size: 24px; color: var(--navy); }
   .kpi.al b { color: var(--red); }
+  .kpi[data-card] { cursor: pointer; transition: opacity .15s, box-shadow .15s; }
+  .kpi[data-card]:hover { box-shadow: 0 0 0 2px rgba(11,59,130,.25); }
+  .kpi.sel { box-shadow: 0 0 0 2px var(--navy); }
+  .kpis:has(.sel) .kpi:not(.sel) { opacity: .55; }
+  .kpi i { display: block; font-style: normal; color: var(--muted); font-size: 11px; }
   .bloco { background: #fff; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
   h2 { color: var(--navy); font-size: 18px; margin: 0 0 8px; }
   h3 { color: var(--navy); font-size: 14px; margin: 12px 0 6px; }
