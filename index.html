@@ -1701,6 +1701,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       didParseCell: (d) => { if (d.section === 'body' && d.row.index === ge.length) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [238, 243, 250]; } },
       tableWidth: 190,
     });
+    // Valor de cada RNC e memória de cálculo (só RNCs com valor; as atendidas já vêm sem valor)
+    const comValor = ord.filter((r) => r.valor != null);
+    doc.addPage();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...NAVY);
+    doc.text(t(`Valor de cada RNC e memória de cálculo (${n(comValor.length)} RNCs · ${reais(valor)})`), M, 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    doc.text(t('Preços unitários dos boletins de medição; quantidades do arquivo de avanço, das memórias dos BMs ou da cubação, no trecho citado na RNC. RNCs atendidas não entram no valor.'), M, 18.5, { maxWidth: W - 2 * M });
+    if (comValor.length) {
+      const desc = ord.filter((r) => r.valor_status === 'Desconsiderado');
+      doc.autoTable({
+        startY: 22, margin: { left: M, right: M, top: 12, bottom: 12 }, theme: 'grid',
+        head: [['RNC', 'Empresa', 'Obra', 'Status', 'Valor (R$)', 'Memória de cálculo']],
+        body: comValor.map((r) => [t(r.id), t(r.contratada), t(r.obra), t(r.status + (r.situacao === 'Atrasada' ? ' (atrasada)' : '')),
+          Number(r.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), t(r.valor_memo || '').replace(/\n+/g, '\n')])
+          .concat([[{ content: 'Total', colSpan: 4 }, Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), '']])
+          .concat(desc.length ? [[{ content: t(`Atendidas com valor desconsiderado (${desc.length}): ` + desc.map((r) => `${r.id} (${reais(r.valor_desconsiderado)})`).join('; ')), colSpan: 6 }]] : []),
+        styles: { fontSize: 7.2, cellPadding: 1.2, lineColor: [213, 222, 234], lineWidth: 0.15, overflow: 'linebreak', valign: 'top', textColor: [31, 41, 51] },
+        headStyles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 30, fontStyle: 'bold' }, 1: { cellWidth: 22 }, 2: { cellWidth: 28 }, 3: { cellWidth: 22 }, 4: { cellWidth: 24, halign: 'right', fontStyle: 'bold' }, 5: { cellWidth: 'auto', fontSize: 6.8 } },
+        didParseCell: (d) => {
+          if (d.section !== 'body') return;
+          if (d.row.index === comValor.length) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [238, 243, 250]; if (d.column.index === 0) d.cell.styles.halign = 'right'; }
+          if (d.row.index > comValor.length) { d.cell.styles.fontStyle = 'normal'; d.cell.styles.fontSize = 6.8; d.cell.styles.textColor = MUTED; }
+        },
+      });
+    } else {
+      doc.setFontSize(10); doc.setTextColor(31, 41, 51); doc.text(t('Nenhuma RNC com valor calculado na seleção.'), M, 28);
+    }
     // Lista com todos os detalhes: uma linha de dados e uma linha de textos por RNC
     doc.addPage();
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...NAVY);
