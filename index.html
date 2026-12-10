@@ -517,6 +517,28 @@ window.dash = (() => {
     'MAKMO Acesso nº 65': 'rnc/MAKMO_Acesso_65.pdf',
     'MAKMO Acesso nº 69': 'rnc/MAKMO_Acesso_69.pdf',
   };
+  // Abre o PDF da RNC. No site, o link abre numa nova aba. Dentro do Claude, a página não pode abrir abas: o arquivo é entregue para baixar.
+  window.rncAbrePDF = async (e, a, r) => {
+    const noClaude = !!(window.claude && window.claude.use);
+    if (!noClaude) return;
+    e.preventDefault();
+    const msg = (t, erro) => document.querySelectorAll('.rn-rel-msg').forEach((el) => { el.textContent = t; el.classList.toggle('is-err', !!erro); });
+    try {
+      msg('Abrindo o arquivo da ' + r.id + '…');
+      const resp = await fetch(a.getAttribute('href'));
+      if (!resp.ok) throw new Error('http ' + resp.status);
+      const blob = await resp.blob();
+      const dl = await window.claude.use('downloads');
+      const nome = a.getAttribute('href').split('/').pop();
+      const res = await dl.save({ filename: nome, data: new Blob([blob], { type: 'application/pdf' }) });
+      msg(res && res.status === 'saved' ? 'Arquivo da ' + r.id + ' salvo.' : 'Arquivo da ' + r.id + ' entregue.');
+    } catch (err) {
+      const c = err && err.code;
+      if (c === 'declined') { msg('Download cancelado.'); return; }
+      try { window.open(new URL(a.getAttribute('href'), location.href).href, '_blank', 'noopener'); msg(''); }
+      catch (e2) { msg('Não foi possível abrir o arquivo aqui. Use o painel no site.', true); }
+    }
+  };
   dash.loader('rnc', {
     description: 'Lê as linhas e as notas do JSON consolidado.',
     fn: ({ answer }) => {
@@ -957,6 +979,7 @@ window.dash = (() => {
         const a = document.createElement('a'); a.href = r.arquivo; a.target = '_blank'; a.rel = 'noopener'; a.className = 'rn-pdf';
         a.title = 'Abrir o arquivo da ' + r.id; a.textContent = window.rncCurto(r.id);
         const ic = document.createElement('span'); ic.className = 'rn-pdf-ic'; ic.textContent = 'PDF'; a.appendChild(ic);
+        a.addEventListener('click', (e) => window.rncAbrePDF(e, a, r));
         cid.appendChild(a);
       } else cid.textContent = window.rncCurto(r.id);
       td(r.contratada, 'col-emp');
